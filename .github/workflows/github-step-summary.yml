@@ -1,0 +1,29 @@
+name: GitHub step summary
+
+on:
+  push:
+    branches:
+      - feat/github-step-summary
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Run Mutato
+        run: >-
+          dotnet run --project src/Mutato.Cli/Mutato.Cli.csproj --
+          --project tests/fixtures/KnownVerdicts/KnownVerdicts/KnownVerdicts.csproj
+          --test-project tests/fixtures/KnownVerdicts/KnownVerdicts.Tests/KnownVerdicts.Tests.csproj
+          --no-html
+          --workers 2
