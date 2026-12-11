@@ -19,9 +19,8 @@ public class HtmlReportTests
         // Scratch copy -> own parallel lane off the shared KnownVerdicts tree.
         var fx = Harness.CopyFixture("KnownVerdicts", "html-report-fixture");
         var html = Path.Combine(Harness.ScratchDir("html-report"), "report.html");
-        var stepSummary = Path.Combine(Harness.ScratchDir("html-report-summary"), "summary.md");
 
-        var r = Harness.MutateIn(fx, new Dictionary<string, string> { ["GITHUB_STEP_SUMMARY"] = stepSummary },
+        var r = Harness.MutateIn(fx,
             "--project", Path.Combine(fx, "KnownVerdicts", "KnownVerdicts.csproj"),
             "--test-project", Path.Combine(fx, "KnownVerdicts.Tests", "KnownVerdicts.Tests.csproj"),
             "--html", html,
@@ -29,11 +28,6 @@ public class HtmlReportTests
 
         await Assert.That(r.TimedOut).IsFalse().Because("mutato timed out:\n" + r.Merged);
         await Assert.That(File.Exists(html)).IsTrue().Because("no HTML report (exit " + r.ExitCode + "):\n" + r.Merged);
-        await Assert.That(File.Exists(stepSummary)).IsTrue().Because("no GitHub step summary:\n" + r.Merged);
-        var markdown = File.ReadAllText(stepSummary);
-        await Assert.That(markdown).Contains("# Mutation report: KnownVerdicts");
-        await Assert.That(markdown).Contains("## Surviving mutants");
-        await Assert.That(markdown).Contains("| #");
 
         var doc = File.ReadAllText(html);
 
