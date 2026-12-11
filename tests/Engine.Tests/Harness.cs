@@ -157,6 +157,7 @@ public static class Harness
         psi.Environment["TESTINGPLATFORM_TELEMETRY_OPTOUT"] = "1";
         psi.Environment["DiffEngine_Disabled"] = "true";
         psi.Environment["Verify_DisableClipboard"] = "true";
+        psi.Environment.Remove("GITHUB_STEP_SUMMARY");
         foreach (var (k, v) in env ?? new Dictionary<string, string>())
         {
             psi.Environment[k] = v;

@@ -42,7 +42,7 @@ internal static class RunReport
             ?? scans.FirstOrDefault(f => f.Remembered is not null)
             ?? scans[0];
         ui.Verdicts(outcome);
-        ui.Summary(new RunSummary(
+        var summary = new RunSummary(
             Scored: outcome.Scored, Killed: outcome.Killed, TimeoutCoop: sweep.Runs.TimeoutKilled, TimeoutHard: sweep.Runs.CrashKilled,
             Survived: outcome.Survived, NoCoverage: outcome.NoCoverage,
             Score: outcome.Score, ThresholdBreak: plan.ThresholdBreak, ThresholdHigh: plan.Config.Thresholds?.High,
@@ -75,7 +75,8 @@ internal static class RunReport
             Unverified: outcome.Unverified,
             Leak: failing is [{ Leak: { } leak }] ? leak : null,
             SystemicHardKills: sweep.Runs.SystemicHardKills,
-            Alone: sweep.Alone));
+            Alone: sweep.Alone);
+        ui.Summary(summary);
         if (ctx.Audit is { Clean: false } bad)
         {
             // Name the mutants. "Some verdicts are unreliable" is not actionable; "these ones flipped,
@@ -293,6 +294,10 @@ internal static class RunReport
                     ? RunSummary.SystemicNoteFor(sweep.Runs.SystemicHardKills)
                     : null));
             RunReporter.Current?.ReportWritten(hf);
+        }
+        if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummary)
+        {
+            File.AppendAllText(stepSummary, MarkdownReport.Render(outcome, summary, ctx.TargetFileName));
         }
         // A detached run also keeps every mutant in a form its queries read: handle, change, verdict, tests.
         if (RunReporter.Current is { } reporter)
