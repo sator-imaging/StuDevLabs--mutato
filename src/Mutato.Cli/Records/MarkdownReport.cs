@@ -18,7 +18,7 @@ internal static class MarkdownReport
         var sb = new StringBuilder();
         var (score, measured) = SummaryRenderer.MeasuredScore(summary);
         sb.AppendLine(
-            $"# Mutation Report: Score {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")}: {Escape(title)}");
+            $"## Mutato Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} ({Escape(title)})");
         if (summary.Aborted)
         {
             sb.AppendLine("**Run:** Aborted; results are partial.");
