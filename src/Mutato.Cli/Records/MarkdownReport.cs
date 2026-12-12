@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using Mutato.Cli.Model;
 using Mutato.Cli.Presentation;
@@ -24,7 +25,7 @@ internal static class MarkdownReport
         sb.AppendLine("## Mutato Test Results");
         sb.AppendLine();
         sb.AppendLine(
-            $"### Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} — {Escape(title)}");
+            $"### Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} — {WebUtility.HtmlEncode(title)}");
         if (summary.Aborted)
         {
             sb.AppendLine("**Run:** Aborted; results are partial.");
@@ -82,18 +83,14 @@ internal static class MarkdownReport
         foreach (var row in rows)
         {
             string file = Path.GetRelativePath(Directory.GetCurrentDirectory(), row.File);
+            file = WebUtility.HtmlEncode(file)
+                .Replace("|", "&#124;", StringComparison.Ordinal)
+                .Replace("\r", " ", StringComparison.Ordinal)
+                .Replace("\n", " ", StringComparison.Ordinal);
             sb.AppendLine(
-                $"| {Escape(file)} | {row.Score.ToString("F1", CultureInfo.InvariantCulture)}% | {row.Killed} | {row.Survived} | {row.NoCoverage} | {row.Mutants} |");
+                $"| {file} | {row.Score.ToString("F1", CultureInfo.InvariantCulture)}% | {row.Killed} | {row.Survived} | {row.NoCoverage} | {row.Mutants} |");
         }
         sb.AppendLine("</details>");
         return sb.ToString();
     }
-
-    private static string Escape(string value) => value
-        .Replace("&", "&amp;", StringComparison.Ordinal)
-        .Replace("|", "&#124;", StringComparison.Ordinal)
-        .Replace("\r", " ", StringComparison.Ordinal)
-        .Replace("\n", " ", StringComparison.Ordinal)
-        .Replace("<", "&lt;", StringComparison.Ordinal)
-        .Replace(">", "&gt;", StringComparison.Ordinal);
 }
