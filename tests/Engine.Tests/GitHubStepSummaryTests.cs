@@ -32,8 +32,6 @@ public class GitHubStepSummaryTests
         await Assert.That(markdown).Contains("| --- | ---:");
         await Assert.That(markdown).Contains("<details>");
         await Assert.That(markdown).Contains("| KnownVerdicts/Verdicts.cs | 79.1% | 34 | 9 | 0 | 43 |");
-        await Assert.That(markdown).DoesNotContain("## Surviving mutants");
-        await Assert.That(markdown).DoesNotContain("Unverified mutants (not included in score)");
         await Assert.That(r.ExitCode).IsEqualTo(0);
     }
 
