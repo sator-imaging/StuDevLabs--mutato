@@ -81,7 +81,8 @@ and the exit-code contract (2 with survivors) holds.
 ## CI recipe
 
 When a run has `GITHUB_STEP_SUMMARY` set (as it is in GitHub Actions), mutato appends
-a Markdown summary with the score, verdict counts and surviving mutants to that file.
+a Markdown summary with the score, verdict counts and a collapsible per-file score table
+to that file.
 
 ```yaml
 - run: dotnet mutato
