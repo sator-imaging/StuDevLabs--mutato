@@ -28,7 +28,7 @@ public class GitHubStepSummaryTests
         await Assert.That(markdown).Contains("### Score: 79.1% — KnownVerdicts.dll");
         await Assert.That(markdown).Contains(
             $"| ✅ | ❌ Survived | No Cover | Unverified | Pending |{Environment.NewLine}");
-        await Assert.That(markdown).Contains("| File | Score | Killed | Survived | No Cover | Mutants |");
+        await Assert.That(markdown).Contains("| File | Score | ✅ | ❌ Survived | No Cover | Mutants |");
         await Assert.That(markdown).Contains("| --- | ---:");
         await Assert.That(markdown).Contains("<details>");
         await Assert.That(markdown).Contains("| KnownVerdicts/Verdicts.cs | 79.1% | 34 | 9 | 0 | 43 |");
@@ -54,7 +54,7 @@ public class GitHubStepSummaryTests
         var markdown = File.ReadAllText(stepSummary);
         await Assert.That(markdown).Contains(
             $"{Environment.NewLine}{Environment.NewLine}> [!NOTE]{Environment.NewLine}> {FileStatsOmittedMessage}");
-        await Assert.That(markdown).DoesNotContain("| File | Score | Killed | Survived | No Cover | Mutants |");
+        await Assert.That(markdown).DoesNotContain("| File | Score | ✅ | ❌ Survived | No Cover | Mutants |");
         await Assert.That(new FileInfo(stepSummary).Length).IsLessThanOrEqualTo(StepSummaryMaxBytes);
         await Assert.That(r.Merged).Contains(FileStatsOmittedMessage);
         await Assert.That(r.ExitCode).IsEqualTo(0);

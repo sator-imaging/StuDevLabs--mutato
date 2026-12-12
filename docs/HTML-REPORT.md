@@ -80,11 +80,6 @@ and the exit-code contract (2 with survivors) holds.
 
 ## CI recipe
 
-When a run has `GITHUB_STEP_SUMMARY` set (as it is in GitHub Actions), mutato appends
-a Markdown summary with the score, verdict counts and a collapsible per-file score table
-to that file. If the summary would exceed GitHub Actions' 1 MiB step limit, the per-file
-table is omitted with a size-limit message.
-
 ```yaml
 - run: dotnet mutato
 - uses: actions/upload-artifact@v7

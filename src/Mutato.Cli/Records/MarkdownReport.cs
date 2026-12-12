@@ -6,6 +6,7 @@ using Mutato.Cli.Verdicts;
 
 namespace Mutato.Cli.Records;
 
+/// <summary>Renders the GitHub Actions job summary, omitting per-file statistics when the complete entry would exceed its size limit.</summary>
 internal static class MarkdownReport
 {
     public const int MaxStepSummaryBytes = 1024 * 1024;
@@ -17,8 +18,7 @@ internal static class MarkdownReport
     {
         var sb = new StringBuilder();
         var (score, measured) = SummaryRenderer.MeasuredScore(summary);
-        sb.AppendLine(
-            "## Mutato Test Results");
+        sb.AppendLine("## Mutato Test Results");
         sb.AppendLine();
         sb.AppendLine(
             $"### Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} — {Escape(title)}");
@@ -33,19 +33,19 @@ internal static class MarkdownReport
         sb.AppendLine(
             $"| {summary.Killed} | {summary.Survived} | {summary.NoCoverage} | {summary.Unverified} | {outcome.Pending} |");
 
-        var fileStats = FileStats(outcome);
-        if (existingSummaryBytes + Encoding.UTF8.GetByteCount(sb.ToString())
-            + Encoding.UTF8.GetByteCount(fileStats) <= MaxStepSummaryBytes)
+        string summaryContent = sb.ToString();
+        string fileStats = FileStats(outcome);
+        string sizeNote = $"{Environment.NewLine}> [!NOTE]{Environment.NewLine}> {FileStatsOmittedMessage}{Environment.NewLine}";
+        int summaryBytes = Encoding.UTF8.GetByteCount(summaryContent);
+        int fileStatsBytes = Encoding.UTF8.GetByteCount(fileStats);
+        int sizeNoteBytes = Encoding.UTF8.GetByteCount(sizeNote);
+        if (existingSummaryBytes + summaryBytes + fileStatsBytes <= MaxStepSummaryBytes)
         {
-            sb.Append(fileStats);
-            return (sb.ToString(), false);
+            return (summaryContent + fileStats, false);
         }
 
-        sb.AppendLine();
-        sb.AppendLine("> [!NOTE]");
-        sb.AppendLine($"> {FileStatsOmittedMessage}");
-        return existingSummaryBytes + Encoding.UTF8.GetByteCount(sb.ToString()) <= MaxStepSummaryBytes
-            ? (sb.ToString(), true)
+        return existingSummaryBytes + summaryBytes + sizeNoteBytes <= MaxStepSummaryBytes
+            ? (summaryContent + sizeNote, true)
             : ("", true);
     }
 
@@ -74,7 +74,7 @@ internal static class MarkdownReport
         sb.AppendLine("<details>");
         sb.AppendLine("<summary>Per-file statistics</summary>");
         sb.AppendLine();
-        sb.AppendLine("| File | Score | Killed | Survived | No Cover | Mutants |");
+        sb.AppendLine("| File | Score | ✅ | ❌ Survived | No Cover | Mutants |");
         sb.AppendLine("| --- | ---: | ---: | ---: | ---: | ---: |");
         foreach (var row in rows)
         {
