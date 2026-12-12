@@ -299,7 +299,7 @@ internal static class RunReport
         {
             long existingSummaryBytes = File.Exists(stepSummary) ? new FileInfo(stepSummary).Length : 0;
             var (content, fileStatsSkipped) =
-                MarkdownReport.Render(outcome, summary, ctx.TargetFileName, existingSummaryBytes);
+                MarkdownReport.Render(outcome, summary, ctx.TargetFileName, existingSummaryBytes, ctx.TargetOf);
             if (fileStatsSkipped)
             {
                 ui.Report($"  note      : {MarkdownReport.FileStatsOmittedMessage}");

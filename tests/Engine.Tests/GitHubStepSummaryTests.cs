@@ -36,6 +36,30 @@ public class GitHubStepSummaryTests
     }
 
     [Test]
+    public async Task Markdown_report_separates_multiple_targets()
+    {
+        var fx = Harness.CopyFixture("TwoTargets", "github-step-summary-two-targets-fixture");
+        var stepSummary = Path.Combine(Harness.ScratchDir("github-step-summary-two-targets"), "summary.md");
+
+        var r = Harness.MutateIn(fx, new Dictionary<string, string> { ["GITHUB_STEP_SUMMARY"] = stepSummary },
+            "--project", Path.Combine(fx, "Core", "Core.csproj"),
+            "--project", Path.Combine(fx, "Extras", "Extras.csproj"),
+            "--test-project", Path.Combine(fx, "TwoTargets.Tests", "TwoTargets.Tests.csproj"),
+            "--no-html",
+            "--workers", "2");
+
+        await Assert.That(r.TimedOut).IsFalse().Because("mutato timed out:\n" + r.Merged);
+        var markdown = File.ReadAllText(stepSummary);
+        await Assert.That(markdown).Contains("### Score: 50.0% — Core.dll");
+        await Assert.That(markdown).Contains("| Core/Calc.cs | 50.0% | 2 | 2 | 0 | 4 |");
+        await Assert.That(markdown).Contains("### Score: 100.0% — Extras.dll");
+        await Assert.That(markdown).Contains("| Extras/Words.cs | 100.0% | 3 | 0 | 0 | 3 |");
+        await Assert.That(markdown.IndexOf("### Score: 50.0% — Core.dll", StringComparison.Ordinal))
+            .IsLessThan(markdown.IndexOf("### Score: 100.0% — Extras.dll", StringComparison.Ordinal));
+        await Assert.That(r.ExitCode).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Per_file_statistics_are_skipped_when_the_summary_would_exceed_the_size_limit()
     {
         var fx = Harness.CopyFixture("KnownVerdicts", "github-step-summary-size-fixture");

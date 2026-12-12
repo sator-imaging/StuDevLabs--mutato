@@ -18,11 +18,54 @@ internal static class MarkdownReport
         "Per-file statistics are omitted because adding them would exceed GitHub Actions' 1 MiB step summary size limit.";
 
     public static (string Content, bool FileStatsSkipped) Render(
-        RunOutcome outcome, RunSummary summary, string title, long existingSummaryBytes)
+        RunOutcome outcome, RunSummary summary, string title, long existingSummaryBytes,
+        Func<Mutant, string>? targetOf = null)
     {
         var sb = new StringBuilder();
-        var (score, measured) = SummaryRenderer.MeasuredScore(summary);
         sb.AppendLine("## Mutato Test Results");
+
+        var summaryOnly = new StringBuilder(sb.ToString());
+        var targets = targetOf is null
+            ? [(Title: title, Catalog: outcome.Catalog)]
+            : outcome.Catalog.GroupBy(targetOf)
+                .Select(g => (Title: g.Key, Catalog: (IReadOnlyList<Mutant>)g.ToList()))
+                .ToList();
+        foreach (var target in targets)
+        {
+            var targetOutcome = RunOutcome.From(target.Catalog, outcome.Verdicts, outcome.FirstTouchLeftWarm);
+            var targetSummary = summary with
+            {
+                Killed = targetOutcome.Killed,
+                Survived = targetOutcome.Survived,
+                NoCoverage = targetOutcome.NoCoverage,
+                Unverified = targetOutcome.Unverified,
+            };
+            var targetSummaryContent = new StringBuilder();
+            AppendTargetSummary(targetSummaryContent, targetOutcome, targetSummary, target.Title);
+            string targetStats = FileStats(targetOutcome);
+            summaryOnly.Append(targetSummaryContent);
+            sb.Append(targetSummaryContent).Append(targetStats);
+        }
+
+        string summaryContent = summaryOnly.ToString();
+        string completeContent = sb.ToString();
+        string sizeNote = $"{Environment.NewLine}> [!NOTE]{Environment.NewLine}> {FileStatsOmittedMessage}{Environment.NewLine}";
+        int summaryBytes = Encoding.UTF8.GetByteCount(summaryContent);
+        int completeBytes = Encoding.UTF8.GetByteCount(completeContent);
+        int sizeNoteBytes = Encoding.UTF8.GetByteCount(sizeNote);
+        if (existingSummaryBytes + completeBytes <= MaxStepSummaryBytes)
+        {
+            return (completeContent, false);
+        }
+
+        return existingSummaryBytes + summaryBytes + sizeNoteBytes <= MaxStepSummaryBytes
+            ? (summaryContent + sizeNote, true)
+            : ("", true);
+    }
+
+    private static void AppendTargetSummary(StringBuilder sb, RunOutcome outcome, RunSummary summary, string title)
+    {
+        var (score, measured) = SummaryRenderer.MeasuredScore(summary);
         sb.AppendLine();
         sb.AppendLine(
             $"### Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} — {WebUtility.HtmlEncode(title)}");
@@ -36,21 +79,6 @@ internal static class MarkdownReport
         sb.AppendLine("| ---: | ---: | ---: | ---: | ---: |");
         sb.AppendLine(
             $"| {summary.Killed} | {summary.Survived} | {summary.NoCoverage} | {summary.Unverified} | {outcome.Pending} |");
-
-        string summaryContent = sb.ToString();
-        string fileStats = FileStats(outcome);
-        string sizeNote = $"{Environment.NewLine}> [!NOTE]{Environment.NewLine}> {FileStatsOmittedMessage}{Environment.NewLine}";
-        int summaryBytes = Encoding.UTF8.GetByteCount(summaryContent);
-        int fileStatsBytes = Encoding.UTF8.GetByteCount(fileStats);
-        int sizeNoteBytes = Encoding.UTF8.GetByteCount(sizeNote);
-        if (existingSummaryBytes + summaryBytes + fileStatsBytes <= MaxStepSummaryBytes)
-        {
-            return (summaryContent + fileStats, false);
-        }
-
-        return existingSummaryBytes + summaryBytes + sizeNoteBytes <= MaxStepSummaryBytes
-            ? (summaryContent + sizeNote, true)
-            : ("", true);
     }
 
     private static string FileStats(RunOutcome outcome)
