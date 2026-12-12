@@ -18,14 +18,17 @@ internal static class MarkdownReport
         var sb = new StringBuilder();
         var (score, measured) = SummaryRenderer.MeasuredScore(summary);
         sb.AppendLine(
-            $"## Mutato Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} ({Escape(title)})");
+            "## Mutato Test Results");
+        sb.AppendLine();
+        sb.AppendLine(
+            $"### Score: {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")} — {Escape(title)}");
         if (summary.Aborted)
         {
             sb.AppendLine("**Run:** Aborted; results are partial.");
         }
 
         sb.AppendLine();
-        sb.AppendLine("| Killed | Survived | No Cover | Unverified | Pending |");
+        sb.AppendLine("| ✅ | ❌ Survived | No Cover | Unverified | Pending |");
         sb.AppendLine("| ---: | ---: | ---: | ---: | ---: |");
         sb.AppendLine(
             $"| {summary.Killed} | {summary.Survived} | {summary.NoCoverage} | {summary.Unverified} | {outcome.Pending} |");

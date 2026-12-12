@@ -24,8 +24,10 @@ public class GitHubStepSummaryTests
         await Assert.That(File.Exists(stepSummary)).IsTrue().Because("no GitHub step summary:\n" + r.Merged);
         var markdown = File.ReadAllText(stepSummary);
         await Assert.That(markdown).StartsWith("Existing job summary.");
-        await Assert.That(markdown).Contains("## Mutato Score: 79.1% (KnownVerdicts.dll)");
-        await Assert.That(markdown).DoesNotContain("Score: **");
+        await Assert.That(markdown).Contains("## Mutato Test Results");
+        await Assert.That(markdown).Contains("### Score: 79.1% — KnownVerdicts.dll");
+        await Assert.That(markdown).Contains(
+            $"| ✅ | ❌ Survived | No Cover | Unverified | Pending |{Environment.NewLine}");
         await Assert.That(markdown).Contains("| File | Score | Killed | Survived | No Cover | Mutants |");
         await Assert.That(markdown).Contains("| --- | ---:");
         await Assert.That(markdown).Contains("<details>");
