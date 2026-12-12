@@ -20,4 +20,7 @@ jobs:
           global-json-file: global.json
 
       - name: Run Mutato
-        run: dotnet run --project src/Mutato.Cli -c Debug -- --project sample/SampleLib/SampleLib.csproj --test-project sample/SampleLib.Tests/SampleLib.Tests.csproj --plain
+        working-directory: sample
+        run: |
+          dotnet run \
+            --project ../src/Mutato.Cli
