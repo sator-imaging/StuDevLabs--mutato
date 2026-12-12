@@ -20,4 +20,4 @@ jobs:
           global-json-file: global.json
 
       - name: Run Mutato
-        run: dotnet run --project src/Mutato.Cli/Mutato.Cli.csproj -- --project tests/fixtures/KnownVerdicts/KnownVerdicts/KnownVerdicts.csproj --test-project tests/fixtures/KnownVerdicts/KnownVerdicts.Tests/KnownVerdicts.Tests.csproj --no-html --workers 2
+        run: dotnet run --project src/Mutato.Cli -c Debug -- --project sample/SampleLib/SampleLib.csproj --test-project sample/SampleLib.Tests/SampleLib.Tests.csproj --plain
