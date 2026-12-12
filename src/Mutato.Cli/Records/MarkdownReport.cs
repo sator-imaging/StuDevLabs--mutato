@@ -11,11 +11,9 @@ internal static class MarkdownReport
     public static string Render(RunOutcome outcome, RunSummary summary, string title)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"# Mutation Report: {Escape(title)}");
-        sb.AppendLine();
         var (score, measured) = SummaryRenderer.MeasuredScore(summary);
         sb.AppendLine(
-            $"Score: **{(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")}**");
+            $"# Mutation Report: Score {(measured ? $"{score.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")}: {Escape(title)}");
         if (summary.Aborted)
         {
             sb.AppendLine("**Run:** Aborted; results are partial.");
