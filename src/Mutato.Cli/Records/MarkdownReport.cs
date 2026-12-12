@@ -8,7 +8,12 @@ namespace Mutato.Cli.Records;
 
 internal static class MarkdownReport
 {
-    public static string Render(RunOutcome outcome, RunSummary summary, string title)
+    public const int MaxStepSummaryBytes = 1024 * 1024;
+    public const string FileStatsOmittedMessage =
+        "Per-file statistics were skipped because the GitHub Actions step summary size limit of 1 MiB would be exceeded.";
+
+    public static (string Content, bool FileStatsSkipped) Render(
+        RunOutcome outcome, RunSummary summary, string title, long existingSummaryBytes)
     {
         var sb = new StringBuilder();
         var (score, measured) = SummaryRenderer.MeasuredScore(summary);
@@ -25,12 +30,22 @@ internal static class MarkdownReport
         sb.AppendLine(
             $"| {summary.Killed} | {summary.Survived} | {summary.NoCoverage} | {summary.Unverified} | {outcome.Pending} |");
 
-        AppendFileStats(sb, outcome);
+        var fileStats = FileStats(outcome);
+        if (existingSummaryBytes + Encoding.UTF8.GetByteCount(sb.ToString())
+            + Encoding.UTF8.GetByteCount(fileStats) <= MaxStepSummaryBytes)
+        {
+            sb.Append(fileStats);
+            return (sb.ToString(), false);
+        }
 
-        return sb.ToString();
+        sb.AppendLine();
+        sb.AppendLine($"> {FileStatsOmittedMessage}");
+        return existingSummaryBytes + Encoding.UTF8.GetByteCount(sb.ToString()) <= MaxStepSummaryBytes
+            ? (sb.ToString(), true)
+            : ("", true);
     }
 
-    private static void AppendFileStats(StringBuilder sb, RunOutcome outcome)
+    private static string FileStats(RunOutcome outcome)
     {
         var rows = outcome.Catalog
             .Where(m => !m.IsData && m.Source is not null
@@ -50,6 +65,7 @@ internal static class MarkdownReport
             .ThenBy(row => row.File, StringComparer.Ordinal)
             .ToList();
 
+        var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine("<details>");
         sb.AppendLine("<summary>Per-file statistics</summary>");
@@ -63,6 +79,7 @@ internal static class MarkdownReport
                 $"| {Escape(file)} | {row.Score.ToString("F1", CultureInfo.InvariantCulture)}% | {row.Killed} | {row.Survived} | {row.NoCoverage} | {row.Mutants} |");
         }
         sb.AppendLine("</details>");
+        return sb.ToString();
     }
 
     private static string Escape(string value) => value

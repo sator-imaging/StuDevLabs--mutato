@@ -3,6 +3,10 @@ namespace Engine.Tests;
 [NotInParallel("fixture-copy:GitHubStepSummary")]
 public class GitHubStepSummaryTests
 {
+    private const int StepSummaryMaxBytes = 1024 * 1024;
+    private const string FileStatsOmittedMessage =
+        "Per-file statistics were skipped because the GitHub Actions step summary size limit of 1 MiB would be exceeded.";
+
     [Test]
     public async Task Markdown_report_is_appended_to_the_GitHub_step_summary()
     {
@@ -28,6 +32,28 @@ public class GitHubStepSummaryTests
         await Assert.That(markdown).Contains("| KnownVerdicts/Verdicts.cs | 79.1% | 34 | 9 | 0 | 43 |");
         await Assert.That(markdown).DoesNotContain("## Surviving mutants");
         await Assert.That(markdown).DoesNotContain("Unverified mutants (not included in score)");
+        await Assert.That(r.ExitCode).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Per_file_statistics_are_skipped_when_the_summary_would_exceed_the_size_limit()
+    {
+        var fx = Harness.CopyFixture("KnownVerdicts", "github-step-summary-size-fixture");
+        var stepSummary = Path.Combine(Harness.ScratchDir("github-step-summary-size"), "summary.md");
+        File.WriteAllText(stepSummary, new string('x', StepSummaryMaxBytes - 350));
+
+        var r = Harness.MutateIn(fx, new Dictionary<string, string> { ["GITHUB_STEP_SUMMARY"] = stepSummary },
+            "--project", Path.Combine(fx, "KnownVerdicts", "KnownVerdicts.csproj"),
+            "--test-project", Path.Combine(fx, "KnownVerdicts.Tests", "KnownVerdicts.Tests.csproj"),
+            "--no-html",
+            "--workers", "2");
+
+        await Assert.That(r.TimedOut).IsFalse().Because("mutato timed out:\n" + r.Merged);
+        var markdown = File.ReadAllText(stepSummary);
+        await Assert.That(markdown).Contains("> " + FileStatsOmittedMessage);
+        await Assert.That(markdown).DoesNotContain("| File | Score | Killed | Survived | No Cover | Mutants |");
+        await Assert.That(new FileInfo(stepSummary).Length).IsLessThanOrEqualTo(StepSummaryMaxBytes);
+        await Assert.That(r.Merged).Contains(FileStatsOmittedMessage);
         await Assert.That(r.ExitCode).IsEqualTo(0);
     }
 }

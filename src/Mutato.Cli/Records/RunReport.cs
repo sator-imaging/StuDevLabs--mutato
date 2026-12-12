@@ -297,7 +297,17 @@ internal static class RunReport
         }
         if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummary)
         {
-            File.AppendAllText(stepSummary, MarkdownReport.Render(outcome, summary, ctx.TargetFileName));
+            long existingSummaryBytes = File.Exists(stepSummary) ? new FileInfo(stepSummary).Length : 0;
+            var (content, fileStatsSkipped) =
+                MarkdownReport.Render(outcome, summary, ctx.TargetFileName, existingSummaryBytes);
+            if (fileStatsSkipped)
+            {
+                ui.Report($"  note      : {MarkdownReport.FileStatsOmittedMessage}");
+            }
+            if (content.Length > 0)
+            {
+                File.AppendAllText(stepSummary, content);
+            }
         }
         // A detached run also keeps every mutant in a form its queries read: handle, change, verdict, tests.
         if (RunReporter.Current is { } reporter)
