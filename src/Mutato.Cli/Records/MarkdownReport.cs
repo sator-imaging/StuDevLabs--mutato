@@ -6,28 +6,10 @@ using Mutato.Cli.Verdicts;
 
 namespace Mutato.Cli.Records;
 
-/// <summary>Renders the Markdown mutation summary for the GitHub Actions job summary.</summary>
-/// <remarks>
-/// <para>
-/// The report starts with <c>## Mutato Test Results</c>, followed by the measured score and
-/// assembly name in <c>### Score: {score}% — {dll name}</c>. If the score cannot be measured,
-/// it displays <c>not measured</c>. The results table reports killed, survived, no-cover,
-/// unverified, and pending counts; killed mutants are represented by the check-mark column.
-/// </para>
-/// <para>
-/// Per-file statistics are included as one collapsible section with File, Score, killed,
-/// survived, no-cover, and Mutants columns. The File header is left-aligned. Killed is
-/// represented by a check mark, and survived by a cross and the <c>Survived</c> label.
-/// Individual surviving-mutant and unverified-mutant details are not included.
-/// </para>
-/// <para>
-/// The complete report is limited to GitHub Actions' 1 MiB step-summary size limit.
-/// <see cref="Render"/> includes the existing summary's UTF-8 byte count when checking the
-/// limit. If the per-file section would exceed it, the entire section is omitted and a
-/// blank-line-separated <c>&gt; [!NOTE]</c> notice explains why, provided the notice fits.
-/// If even the main summary and notice do not fit, no content is returned.
-/// </para>
-/// </remarks>
+// When a run has `GITHUB_STEP_SUMMARY` set (as it is in GitHub Actions), mutato appends
+// a Markdown summary with the score, verdict counts and a collapsible per-file score table
+// to that file. If the summary would exceed GitHub Actions' 1 MiB step limit, the per-file
+// table is omitted with a size-limit message.
 internal static class MarkdownReport
 {
     public const int MaxStepSummaryBytes = 1024 * 1024;
