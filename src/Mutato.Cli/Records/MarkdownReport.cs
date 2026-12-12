@@ -10,7 +10,7 @@ internal static class MarkdownReport
 {
     public const int MaxStepSummaryBytes = 1024 * 1024;
     public const string FileStatsOmittedMessage =
-        "Per-file statistics were skipped because the GitHub Actions step summary size limit of 1 MiB would be exceeded.";
+        "Per-file statistics are omitted because adding them would exceed GitHub Actions' 1 MiB step summary size limit.";
 
     public static (string Content, bool FileStatsSkipped) Render(
         RunOutcome outcome, RunSummary summary, string title, long existingSummaryBytes)
@@ -39,6 +39,7 @@ internal static class MarkdownReport
         }
 
         sb.AppendLine();
+        sb.AppendLine("> [!NOTE]");
         sb.AppendLine($"> {FileStatsOmittedMessage}");
         return existingSummaryBytes + Encoding.UTF8.GetByteCount(sb.ToString()) <= MaxStepSummaryBytes
             ? (sb.ToString(), true)

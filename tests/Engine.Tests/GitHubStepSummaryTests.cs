@@ -5,7 +5,7 @@ public class GitHubStepSummaryTests
 {
     private const int StepSummaryMaxBytes = 1024 * 1024;
     private const string FileStatsOmittedMessage =
-        "Per-file statistics were skipped because the GitHub Actions step summary size limit of 1 MiB would be exceeded.";
+        "Per-file statistics are omitted because adding them would exceed GitHub Actions' 1 MiB step summary size limit.";
 
     [Test]
     public async Task Markdown_report_is_appended_to_the_GitHub_step_summary()
@@ -50,7 +50,8 @@ public class GitHubStepSummaryTests
 
         await Assert.That(r.TimedOut).IsFalse().Because("mutato timed out:\n" + r.Merged);
         var markdown = File.ReadAllText(stepSummary);
-        await Assert.That(markdown).Contains("> " + FileStatsOmittedMessage);
+        await Assert.That(markdown).Contains(
+            $"{Environment.NewLine}{Environment.NewLine}> [!NOTE]{Environment.NewLine}> {FileStatsOmittedMessage}");
         await Assert.That(markdown).DoesNotContain("| File | Score | Killed | Survived | No Cover | Mutants |");
         await Assert.That(new FileInfo(stepSummary).Length).IsLessThanOrEqualTo(StepSummaryMaxBytes);
         await Assert.That(r.Merged).Contains(FileStatsOmittedMessage);
