@@ -22,7 +22,9 @@ internal static class MarkdownReport
         Func<Mutant, string>? targetOf = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("## Mutato Test Results");
+        var (totalScore, totalMeasured) = SummaryRenderer.MeasuredScore(summary);
+        sb.AppendLine(
+            $"## Mutato Test Results: {(totalMeasured ? $"{totalScore.ToString("F1", CultureInfo.InvariantCulture)}%" : "not measured")}");
 
         var summaryOnly = new StringBuilder(sb.ToString());
         var targets = targetOf is null

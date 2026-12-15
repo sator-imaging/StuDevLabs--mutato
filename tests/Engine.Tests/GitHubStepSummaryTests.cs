@@ -24,7 +24,7 @@ public class GitHubStepSummaryTests
         await Assert.That(File.Exists(stepSummary)).IsTrue().Because("no GitHub step summary:\n" + r.Merged);
         var markdown = File.ReadAllText(stepSummary);
         await Assert.That(markdown).StartsWith("Existing job summary.");
-        await Assert.That(markdown).Contains("## Mutato Test Results");
+        await Assert.That(markdown).Contains("## Mutato Test Results: 79.1%");
         await Assert.That(markdown).Contains("### Score: 79.1% — KnownVerdicts.dll");
         await Assert.That(markdown).Contains(
             $"| ✅ | ❌ Survived | No Cover | Unverified | Pending |{Environment.NewLine}");
@@ -50,6 +50,7 @@ public class GitHubStepSummaryTests
 
         await Assert.That(r.TimedOut).IsFalse().Because("mutato timed out:\n" + r.Merged);
         var markdown = File.ReadAllText(stepSummary);
+        await Assert.That(markdown).Contains("## Mutato Test Results: 71.4%");
         await Assert.That(markdown).Contains("### Score: 50.0% — Core.dll");
         await Assert.That(markdown).Contains("| Core/Calc.cs | 50.0% | 2 | 2 | 0 | 4 |");
         await Assert.That(markdown).Contains("### Score: 100.0% — Extras.dll");
